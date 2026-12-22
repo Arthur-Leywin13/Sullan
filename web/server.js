@@ -12,6 +12,7 @@
 const express = require("express");
 const QRCode = require("qrcode");
 const crypto = require("crypto");
+const path = require("path");
 const { loadSettings } = require("../settings");
 const runtimeConfig = require("../runtime-config");
 
