@@ -13,7 +13,7 @@ const {
 } = require("@whiskeysockets/baileys");
 const { bindHandlers } = require("./bot-engine");
 
-const SESSIONS_ROOT = path.join(__dirname, "sessions-data");
+const SESSIONS_ROOT = process.env.SESSIONS_ROOT || path.join(__dirname, "sessions-data");
 if (!fs.existsSync(SESSIONS_ROOT)) fs.mkdirSync(SESSIONS_ROOT, { recursive: true });
 
 // id -> { sock, status, number, qr, authDir }
