@@ -54,6 +54,7 @@ function bindHandlers(sock) {
       const isCommand = text.trim().startsWith(prefix);
       if (!isCommand && text.trim()) {
         const afk = assistantAI.getAfk();
+        if (!afk.enabled) afkNotified.delete(jid);
         const modes = assistantAI.getChatModes(jid);
 
         if (afk.enabled && !afkNotified.has(jid)) {
