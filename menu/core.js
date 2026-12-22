@@ -381,6 +381,62 @@ core.llama = ({ args, reply }) => askAI("llama", args.join(" "), reply);
 core.claude = ({ args, reply }) => askAI("claude", args.join(" "), reply);
 core.mistral = ({ args, reply }) => askAI("mistral", args.join(" "), reply);
 
+// ===================== IA / ABSENCE =====================
+const assistantAI = require("../assistant-ai");
+const fs = require("fs");
+const path = require("path");
+
+core.afk = async ({ conn, m, args, reply }) => {
+  const action = (args[0] || "").toLowerCase();
+  if (action === "message") {
+    const message = args.slice(1).join(" ").trim();
+    if (!message) return reply("✏️ Utilise : .afk message <ton message d'absence>");
+    assistantAI.setAfkMessage(message);
+    return reply("✅ Message d'absence personnalisé.");
+  }
+  if (action === "sticker") {
+    const sticker = m.quoted?.message?.stickerMessage || m.message?.stickerMessage;
+    if (!sticker) return reply("✏️ Réponds à un sticker avec .afk sticker pour le définir.");
+    try {
+      const source = m.quoted
+        ? { key: m.quoted.key, message: m.quoted.message }
+        : { key: m.key, message: m.message };
+      const buffer = await downloadMediaMessage(source, "buffer", {});
+      const dir = path.join(__dirname, "..", "media");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, "afk-sticker.webp"), buffer);
+      return reply("✅ Sticker d'absence enregistré.");
+    } catch (err) {
+      console.error("AFK sticker:", err.message || err);
+      return reply("⚠️ Impossible d'enregistrer ce sticker.");
+    }
+  }
+  if (action === "on" || action === "off") {
+    const afk = assistantAI.setAfk(action === "on");
+    return reply(afk.enabled
+      ? "🌙 Mode absence activé. Sullivan annoncera ton absence."
+      : "☀️ Mode absence désactivé.");
+  }
+  const afk = assistantAI.getAfk();
+  const enabled = assistantAI.setAfk(!afk.enabled).enabled;
+  return reply(enabled ? "🌙 Mode absence activé." : "☀️ Mode absence désactivé.");
+};
+
+async function toggleChatAI({ args, chatId, reply, mode }) {
+  const action = (args[0] || "").toLowerCase();
+  if (!["on", "off", "status"].includes(action)) {
+    return reply(`✏️ Utilise : .${mode} <on|off|status>`);
+  }
+  if (action === "status") {
+    const state = assistantAI.getChatModes(chatId);
+    return reply(`🤖 Sullivan IA — cette conversation\n💬 Conversation : ${state.chatia ? "ON" : "OFF"}\n❓ Questions : ${state.qia ? "ON" : "OFF"}`);
+  }
+  const enabled = assistantAI.setChatMode(chatId, mode, action === "on");
+  return reply(`✅ IA ${mode === "chatia" ? "de conversation" : "de questions"} ${enabled ? "activée" : "désactivée"} dans cette conversation.`);
+}
+core.chatia = (ctx) => toggleChatAI({ ...ctx, mode: "chatia" });
+core.qia = (ctx) => toggleChatAI({ ...ctx, mode: "qia" });
+
 // ===================== MÉTÉO / MUSIQUE / VIDÉO =====================
 core.weather = weather;
 core.song = song;

@@ -76,7 +76,7 @@ function ownermenu() {
   return textfx.box("LE PARRAIN", cmdLines([
     "setbio <texte>", "setname <texte>", "setpp", "gpp", "botname", "intro",
     "channel", "changename", "block", "unblock", "ginfo", "shutdown", "restart",
-    "pair <numéro>", "self", "public", "idcheck", "save"
+    "pair <numéro>", "self", "public", "idcheck", "save", "afk on/off", "afk message <texte>", "afk sticker (répondre à un sticker)", "chatia on/off", "qia on/off"
   ]));
 }
 
@@ -100,7 +100,7 @@ function automenu() {
 
 function aimenu() {
   return textfx.box("LE CONSEILLER", cmdLines([
-    "chatgpt <question>", "llama <question>", "claude <question>", "mistral <question>"
+    "chatgpt <question>", "llama <question>", "claude <question>", "mistral <question>", "chatia on/off (conversation auto)", "qia on/off (réponses aux questions)"
   ]));
 }
 
