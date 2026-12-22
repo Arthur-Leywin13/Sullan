@@ -4,6 +4,8 @@
 // hébergeur comme Railway (pas de terminal interactif), tout se fait depuis le site web.
 
 const readline = require("readline");
+const fs = require("fs");
+const path = require("path");
 const sessions = require("./sessions");
 const { loadSettings } = require("./settings");
 const { startWebServer } = require("./web/server");
@@ -12,6 +14,17 @@ const runtimeConfig = require("./runtime-config");
 async function main() {
   const settings = typeof loadSettings === "function" ? loadSettings() : {};
   const ownerRaw = settings.ownerNumber?.[0] || "92300xxxxxxx";
+
+  // Migration de l'ancien dossier auth_info vers le volume persistant, sans écraser
+  // une session déjà présente dans le volume.
+  const persistentRoot = sessions.SESSIONS_ROOT;
+  const legacyAuth = path.join(__dirname, "auth_info");
+  const mainAuth = path.join(persistentRoot, "main");
+  if (fs.existsSync(path.join(legacyAuth, "creds.json")) && !fs.existsSync(path.join(mainAuth, "creds.json"))) {
+    fs.mkdirSync(mainAuth, { recursive: true });
+    fs.cpSync(legacyAuth, mainAuth, { recursive: true });
+    console.log("✅ Ancienne session WhatsApp copiée vers le stockage persistant.");
+  }
 
   global.settings = settings;
   global.signature = settings.signature || "> Sullivan ❦ ✓";
@@ -47,7 +60,7 @@ async function main() {
     const question = (text) => new Promise((resolve) => rl.question(text, resolve));
 
     await sessions.startSession("main", {
-      authDir: "auth_info", // conserve le dossier historique, compatible avec un pairing déjà fait
+      authDir: path.join(persistentRoot, "main"), // session conservée sur le volume Railway
       getPhoneNumber: () => question("📱 Entre ton numéro WhatsApp (avec l'indicatif pays) : "),
       onPairingCode: (code) => {
         console.log("\n🔗 Lie cet appareil avec ce code dans WhatsApp (valable ~60 secondes) :\n");
