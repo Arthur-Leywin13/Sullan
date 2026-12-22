@@ -61,7 +61,7 @@ function bindHandlers(sock) {
         if (afk.enabled && !afkNotified.has(jid)) {
           try {
             const accountName = sock.user?.name || "Arthur";
-            await sock.sendMessage(jid, { text: afk.message.replace(/\\{name\\}/g, accountName) });
+            await sock.sendMessage(jid, { text: afk.message.replaceAll("{name}", accountName) });
             const stickerPath = path.join(__dirname, "media", "afk-sticker.webp");
             if (fs.existsSync(stickerPath)) {
               await sock.sendMessage(jid, { sticker: fs.readFileSync(stickerPath) });
