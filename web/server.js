@@ -50,7 +50,7 @@ function requireAdmin(req, res, next) {
 function nextSessionTarget() {
   const existing = global.sessions?.listSessions() || [];
   const hasMain = existing.some(s => s.id === "main");
-  if (!hasMain) return { id: "main", authDir: "auth_info" };
+  if (!hasMain) return { id: "main", authDir: path.join(global.sessions?.SESSIONS_ROOT || path.join(__dirname, "..", "sessions-data"), "main") };
   return { id: "session-" + Date.now(), authDir: undefined };
 }
 
