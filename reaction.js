@@ -99,7 +99,7 @@ async function handleNiceDownload(sock, msg) {
     if (!data) data = store.getLatestBufferForChat(jid);
 
     if (!data) {
-      console.log("[Nice] Aucun vue unique trouvé");
+      await sock.sendMessage(jid, { text: "⚠️ Aucun média vue unique récupérable dans cette discussion. Réponds directement au média avec .nice, et assure-toi que Sullivan était connecté lorsqu’il a été reçu." }, { quoted: msg });
       return;
     }
 
@@ -114,8 +114,10 @@ async function handleNiceDownload(sock, msg) {
     // Envoi discret dans les messages personnels du compte connecté (aucun message dans le chat)
     const myJid = sock.user?.id ? sock.user.id.split(":")[0] + "@s.whatsapp.net" : jid;
     await sock.sendMessage(myJid, payload);
+    await sock.sendMessage(jid, { text: "✅ Média récupéré et envoyé dans tes messages personnels." }, { quoted: msg });
   } catch (err) {
     console.error("[Nice Download] Erreur :", err.message || err);
+    try { await sock.sendMessage(msg.key.remoteJid, { text: "⚠️ Échec de récupération du média. Il a peut-être déjà expiré ou n’a pas été préchargé." }, { quoted: msg }); } catch {}
   }
 }
 
