@@ -64,7 +64,7 @@ async function startSession(id, opts = {}) {
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
   const { version } = await fetchLatestBaileysVersion();
 
-  const sock = makeWASocket({ version, auth: state, logger: P({ level: "fatal" }) });
+  const sock = makeWASocket({ version, auth: state, logger: P({ level: "fatal" }), emitOwnEvents: true });
   sessions.set(id, { sock, status: "connecting", number: sessions.get(id)?.number || null, qr: null, authDir });
   opts.onStatus?.("connecting");
 
