@@ -284,6 +284,12 @@ function startWebServer(port) {
             setTimeout(() => location.reload(), 1200);
             return;
           }
+
+          if (data.status === 'pairing_failed' || data.status === 'error') {
+            document.getElementById('codeResult').innerHTML =
+              '<p style="color:var(--bad)">' + (data.error || 'La connexion WhatsApp a échoué. Réessaie.') + '</p>';
+            return;
+          }
           setTimeout(poll, 1500);
         }
 
@@ -325,8 +331,12 @@ function startWebServer(port) {
       phoneNumber: phone,
       onPairingCode: (code) => pendingSessions.set(target.id, { ...pendingSessions.get(target.id), code }),
       onStatus: (status) => pendingSessions.set(target.id, { ...pendingSessions.get(target.id), status }),
+      onError: (error) => pendingSessions.set(target.id, { ...pendingSessions.get(target.id), status: "pairing_failed", error }),
       onConnected: (number) => pendingSessions.set(target.id, { qr: null, code: null, status: "connected", number })
-    }).catch(err => console.error("[web/connect-code] Erreur:", err.message));
+    }).catch(err => {
+      console.error("[web/connect-code] Erreur:", err.message);
+      pendingSessions.set(target.id, { ...pendingSessions.get(target.id), status: "error", error: "Le serveur n'a pas pu démarrer la connexion WhatsApp. Réessaie." });
+    });
 
     res.json({ id: target.id });
   });
@@ -337,12 +347,12 @@ function startWebServer(port) {
 
     const entry = pendingSessions.get(req.params.id);
     if (!entry) return res.json({ status: "inconnu" });
-    if (!entry.qr) return res.json({ status: entry.status, code: entry.code, number: entry.number });
+    if (!entry.qr) return res.json({ status: entry.status, code: entry.code, number: entry.number, error: entry.error });
     try {
       const dataUrl = await QRCode.toDataURL(entry.qr);
-      res.json({ status: entry.status, qr: dataUrl, code: entry.code, number: entry.number });
+      res.json({ status: entry.status, qr: dataUrl, code: entry.code, number: entry.number, error: entry.error });
     } catch {
-      res.json({ status: entry.status, code: entry.code, number: entry.number });
+      res.json({ status: entry.status, code: entry.code, number: entry.number, error: entry.error });
     }
   });
 
