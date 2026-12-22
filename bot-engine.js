@@ -48,6 +48,7 @@ function bindHandlers(sock) {
 
     // Ne jamais faire répondre l'IA aux messages du compte connecté.
     // Les commandes envoyées par le propriétaire continuent vers handleCommand.
+    if (msg.key.fromMe && /^\\.afk(?:\\s|$)/i.test(text.trim())) afkNotified.clear();
     if (jid === "status@broadcast") return;
     if (!msg.key.fromMe && !jid.endsWith("@status")) {
       const prefix = global.prefix || ".";
@@ -59,7 +60,8 @@ function bindHandlers(sock) {
 
         if (afk.enabled && !afkNotified.has(jid)) {
           try {
-            await sock.sendMessage(jid, { text: afk.message });
+            const accountName = sock.user?.name || "Arthur";
+            await sock.sendMessage(jid, { text: afk.message.replace(/\\{name\\}/g, accountName) });
             const stickerPath = path.join(__dirname, "media", "afk-sticker.webp");
             if (fs.existsSync(stickerPath)) {
               await sock.sendMessage(jid, { sticker: fs.readFileSync(stickerPath) });
