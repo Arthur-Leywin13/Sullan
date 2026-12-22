@@ -13,7 +13,7 @@ function readData() {
   try {
     const value = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
     return {
-      afk: { enabled: false, message: "Arthur est actuellement absent. Sullivan prend le relais.", ...value.afk },
+      afk: { enabled: false, message: "{name} est actuellement absent. Sullivan prend le relais.", ...value.afk },
       chats: value.chats || {}
     };
   } catch {
