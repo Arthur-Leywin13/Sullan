@@ -95,8 +95,22 @@ async function startSession(id, opts = {}) {
       const statusCode = update.lastDisconnect?.error?.output?.statusCode;
       const isLoggedOut = statusCode === DisconnectReason.loggedOut;
 
+      if (!state.creds?.registered && opts.phoneNumber) {
+        // Une fermeture pendant le pairing web doit être remontée à l'interface,
+        // pas relancée en boucle avec un code que le navigateur ne peut pas recevoir.
+        const reason = update.lastDisconnect?.error?.message || "Connexion WhatsApp fermée avant le pairing.";
+        console.error(`[${id}] ❌ Pairing interrompu:`, reason, "code:", statusCode || "inconnu");
+        s.status = "pairing_failed";
+        opts.onStatus?.("pairing_failed");
+        opts.onError?.("WhatsApp a fermé la connexion avant de générer le code. Réessaie dans quelques instants.");
+        if (isLoggedOut) {
+          try { fs.rmSync(authDir, { recursive: true, force: true }); } catch {}
+          sessions.delete(id);
+        }
+        return;
+      }
+
       if (isLoggedOut && !state.creds?.registered) {
-        // Pairing jamais finalisé → identifiants partiels invalides → on nettoie et on retente
         console.log(`[${id}] ⚠️ Connexion coupée pendant le pairing, nouvelle tentative...`);
         restarting = true;
         try { fs.rmSync(authDir, { recursive: true, force: true }); } catch {}
@@ -129,11 +143,20 @@ async function startSession(id, opts = {}) {
 
     if (phoneNumber) {
       await waitForConnecting(sock);
+      // Baileys peut signaler "connecting" avant la fin du handshake WebSocket.
+      // Laisser le socket se stabiliser évite les appels requestPairingCode trop précoces.
+      await new Promise(resolve => setTimeout(resolve, 3000));
       try {
+        if (sock.ws?.socket?.readyState !== 1) {
+          throw new Error("La connexion WhatsApp n'est pas prête. Réessaie.");
+        }
         const code = await sock.requestPairingCode(phoneNumber.replace(/\D/g, ""));
         opts.onPairingCode?.(code);
       } catch (err) {
-        console.error(`[${id}] ❌ Erreur pairing:`, err.message || err);
+        const message = err.message || "Impossible de générer le code WhatsApp.";
+        console.error(`[${id}] ❌ Erreur pairing:`, message);
+        opts.onStatus?.("pairing_failed");
+        opts.onError?.("Impossible de générer le code : " + message);
       }
     }
     // Sinon : pas de numéro fourni → Baileys génère un QR automatiquement (capté par onQR ci-dessus)
