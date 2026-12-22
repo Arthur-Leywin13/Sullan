@@ -18,7 +18,7 @@ const ownerOnlyCommands = [
   "leave", "open", "close", "tagadmin", "hidetag", "listactive",
   "changename", "closetime", "warn", "promote", "demote",
   "promoteall", "demoteall", "say", "cpp", "harami", "ghostping",
-  "adminkill", "delaymsg", "autorecording", "autostatuslike", "weather", "song", "video", "chatgpt", "llama", "claude", "mistral", "pair"
+  "adminkill", "delaymsg", "autorecording", "autostatuslike", "weather", "song", "video", "chatgpt", "llama", "claude", "mistral", "pair", "afk", "chatia", "qia"
 ];
 
 // Load menu.js
