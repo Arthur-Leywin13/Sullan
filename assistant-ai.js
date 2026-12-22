@@ -17,7 +17,7 @@ function readData() {
       chats: value.chats || {}
     };
   } catch {
-    return { afk: { enabled: false, message: "Arthur est actuellement absent. Sullivan prend le relais." }, chats: {} };
+    return { afk: { enabled: false, message: "{name} est actuellement absent. Sullivan prend le relais." }, chats: {} };
   }
 }
 
