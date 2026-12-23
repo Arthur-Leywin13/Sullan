@@ -74,7 +74,28 @@ async function main() {
     });
   } else {
     console.log("ℹ️ Aucun terminal interactif détecté (normal sur Railway).");
-    console.log(`🌐 Va sur le site web (port ${port}) pour connecter un numéro (QR ou code).`);
+    console.log(`🌐 Site web actif sur le port ${port}.`);
+
+    // Restaurer automatiquement les sessions Baileys présentes sur le volume Railway.
+    let savedSessions = [];
+    try {
+      savedSessions = fs.readdirSync(persistentRoot, { withFileTypes: true })
+        .filter(entry => entry.isDirectory())
+        .map(entry => ({ id: entry.name, authDir: path.join(persistentRoot, entry.name) }))
+        .filter(entry => fs.existsSync(path.join(entry.authDir, "creds.json")));
+    } catch (err) {
+      console.error("❌ Impossible de lire les sessions sauvegardées :", err.message);
+    }
+
+    if (!savedSessions.length) console.log("ℹ️ Aucune session WhatsApp sauvegardée à restaurer.");
+    for (const saved of savedSessions) {
+      console.log(`♻️ Restauration de la session WhatsApp : ${saved.id}`);
+      sessions.startSession(saved.id, {
+        authDir: saved.authDir,
+        onStatus: status => console.log(`[${saved.id}] Statut : ${status}`),
+        onConnected: number => console.log(`✅ [${saved.id}] WhatsApp reconnecté : +${number || "?"}`)
+      }).catch(err => console.error(`[${saved.id}] ❌ Échec de restauration :`, err.message));
+    }
   }
 }
 
