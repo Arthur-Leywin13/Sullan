@@ -175,11 +175,7 @@ function startWebServer(port) {
       <tr>
         <td>${s.number ? "+" + s.number : "—"}</td>
         <td><span class="pill ${s.status}">${s.status}</span></td>
-        <td>
-          <form method="POST" action="/my/disconnect/${encodeURIComponent(s.id)}" onsubmit="return confirm('Déconnecter ce numéro ?')">
-            <button class="danger" type="submit" style="margin:0;padding:6px 12px;font-size:13px">Déconnecter</button>
-          </form>
-        </td>
+        <td><span class="pill connected">Protégé</span></td>
       </tr>
     `).join("");
 
@@ -357,15 +353,7 @@ function startWebServer(port) {
     }
   });
 
-  // Déconnexion en self-service : un visiteur ne peut couper QUE son propre numéro.
-  app.post("/my/disconnect/:id", (req, res) => {
-    const visitorId = ensureVisitor(req, res);
-    if (sessionOwners.get(req.params.id) === visitorId) {
-      global.sessions?.disconnectSession(req.params.id);
-      sessionOwners.delete(req.params.id);
-    }
-    res.redirect("/");
-  });
+  // Pas de route publique de déconnexion. Les sessions restent protégées.
 
   // ============================================================
   // 🔸 Accès admin (caché derrière le repère "•" + code d'accès)
