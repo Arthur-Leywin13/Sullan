@@ -18,6 +18,7 @@ if (!fs.existsSync(SESSIONS_ROOT)) fs.mkdirSync(SESSIONS_ROOT, { recursive: true
 
 // id -> { sock, status, number, qr, authDir }
 const sessions = new Map();
+const reconnectAttempts = new Map();
 
 function listSessions() {
   return [...sessions.entries()].map(([id, s]) => ({
@@ -86,6 +87,7 @@ async function startSession(id, opts = {}) {
       s.status = "connected";
       s.number = sock.user?.id?.split(":")[0]?.replace(/\D/g, "") || null;
       s.qr = null;
+      reconnectAttempts.delete(id);
       opts.onStatus?.("connected");
       opts.onConnected?.(s.number);
     }
@@ -128,11 +130,24 @@ async function startSession(id, opts = {}) {
         return;
       }
 
-      console.log(`[${id}] 🔁 Reconnexion...`);
+      const reason = update.lastDisconnect?.error?.message || "raison inconnue";
+      const attempt = (reconnectAttempts.get(id) || 0) + 1;
+      reconnectAttempts.set(id, attempt);
+      const delay = Math.min(3000 * (2 ** Math.min(attempt - 1, 4)), 60000);
+      console.log(`[${id}] 🔁 Reconnexion dans ${Math.round(delay / 1000)}s (tentative ${attempt}, code ${statusCode || "inconnu"}) : ${reason}`);
       s.status = "reconnecting";
       opts.onStatus?.("reconnecting");
       restarting = true;
-      await startSession(id, opts);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      try {
+        await startSession(id, opts);
+      } catch (err) {
+        console.error(`[${id}] ❌ Échec de reconnexion :`, err.message);
+        restarting = false;
+        const retryDelay = Math.min(5000 * (2 ** Math.min(attempt, 4)), 60000);
+        setTimeout(() => startSession(id, opts).catch(e => console.error(`[${id}] ❌ Nouvelle tentative impossible :`, e.message)), retryDelay);
+        return;
+      }
       restarting = false;
     }
   });
